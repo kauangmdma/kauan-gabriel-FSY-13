@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rifa Solidária - FSY (R$5)</title>
+  <style>
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f9fafb;color:#111}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px}
+    .card{background:white;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.06);padding:18px}
+    h1{margin:0;font-size:22px;color:#6d28d9;text-align:center}
+    h2{font-size:15px;color:#374151;text-align:center;margin-top:6px}
+    .numbers-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+    .num{padding:10px;border-radius:8px;border:1px solid #e5e7eb;background:white;text-align:center;cursor:pointer;font-weight:600;font-size:14px}
+    .num.sold{background:#f3f4f6;color:#9ca3af;text-decoration:line-through;cursor:not-allowed}
+    .num.pending{background:#fff7ed;color:#92400e;border:1px dashed #f59e0b;cursor:not-allowed}
+    .num.selected{background:#6d28d9;color:white}
+    .controls{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;align-items:center}
+    input{padding:8px;border:1px solid #d1d5db;border-radius:8px;width:100%}
+    .price-box{margin-top:16px;padding:10px;background:#d1fae5;border:1px solid #10b981;color:#065f46;font-weight:600;border-radius:8px;text-align:center}
+    .pix-box{margin-top:12px;padding:10px;background:#e0e7ff;border:1px solid #6366f1;color:#312e81;font-weight:600;border-radius:8px;text-align:center}
+    .btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:#6d28d9;color:white}
+    .btn-ghost{background:transparent;border:1px solid #d1d5db}
+    .whatsapp{display:inline-block;margin-top:14px;padding:10px 14px;background:#25D366;color:white;border-radius:8px;text-decoration:none}
+    footer{margin-top:20px;font-size:12px;color:#6b7280;text-align:center}
+    .notice{font-size:13px;color:#374151;margin-top:8px}
+    .admin{margin-top:14px;padding:8px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3}
+    .small{font-size:13px;color:#374151}
+    .pending-list{margin-top:10px}
+    .pending-item{padding:8px;border-radius:8px;background:#fff7ed;border:1px solid #fde68a;margin-bottom:8px}
+    .hidden{display:none}
+    .mode-switch{display:flex;gap:8px;align-items:center;margin-top:8px;}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe}
+    /* modal styles */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:60}
+    .modal{background:white;padding:18px;border-radius:12px;max-width:380px;width:92%;position:relative}
+    .modal .close-x{position:absolute;right:10px;top:8px;border:none;background:transparent;font-size:20px;cursor:pointer;color:#374151}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="mainCard">
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div style="flex:1;">
+          <h1>✨ Participe da Rifa Solidária — concorra a R$250 ✨</h1>
+          <h2 style="margin-top:4px">Organizador: Kauam Gabriel Martins 2</h2>
+        </div>
+        <div style="text-align:right;">
+          <div class="mode-switch">
+            <span class="badge" id="currentModeLabel">Modo: Comprador</span>
+            <button class="btn btn-ghost" onclick="showAdminLogin()">Entrar como Admin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="numbers-grid" id="grid" aria-label="Grade de números"></div>
+
+      <div class="controls">
+        <button class="btn btn-ghost" onclick="clearSelection()">Limpar seleção</button>
+        <button class="btn btn-primary" onclick="showDetails()">Confirmar escolha (ver total)</button>
+        <div style="margin-left:auto" class="small">Prêmio: <strong>R$250</strong></div>
+      </div>
+
+      <div style="margin-top:18px">
+        <label>Seu nome:</label>
+        <input id="buyerName" type="text" placeholder="Seu nome completo">
+        <label>Contato (WhatsApp ou e-mail):</label>
+        <input id="buyerContact" type="text" placeholder="Ex: (45) 9xxxx-xxxx">
+      </div>
+
+      <div id="detailsBox" style="margin-top:16px;display:none"></div>
+
+      <div class="price-box">💰 Valor: R$5,00 (cada número)</div>
+      <div class="pix-box">📲 Chave PIX (CPF): <strong id="pixKey">15544861900</strong></div>
+
+      <div style="margin-top:12px">
+        <button class="btn btn-primary" onclick="confirmPurchase()">🔔 Enviar comprovante via WhatsApp & reservar (pendente)</button>
+      </div>
+
+      <p class="notice">Ao enviar, seus números ficam <strong>reservados como pendentes</strong> até o organizador validar o comprovante. Depois da validação, o organizador marca como vendido.</p>
+
+      <div id="adminArea" class="admin hidden">
+        <strong>Área do organizador (admin)</strong>
+        <div class="small">Aqui você vê pedidos pendentes e aprova (marcar como vendido) ou rejeita reservas. Somente acessível após login com senha.</div>
+        <div style="margin-top:10px">
+          <button class="btn btn-ghost" onclick="showPending()">Ver pendentes</button>
+          <button class="btn btn-ghost" onclick="exportSales()">Exportar vendas (CSV)</button>
+          <button class="btn btn-ghost" onclick="logoutAdmin()">Sair do admin</button>
+        </div>
+        <div id="pendingArea" class="pending-list" style="display:none"></div>
+      </div>
+
+      <a class="whatsapp" id="waLink" href="#" target="_blank" style="display:none">📲 Enviar comprovante no WhatsApp</a>
+
+      <footer>
+        Após pagar, envie o comprovante no WhatsApp para <strong>(45) 99965-8547</strong>.<br>
+        Site oficial: <a href="https://kauamgabrielmartins2.github.io/Rifa-fsy/" target="_blank">kauamgabrielmartins2.github.io/Rifa-fsy/</a>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Admin login modal -->
+  <div id="adminLogin" class="hidden modal-backdrop" style="display:none">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <button class="close-x" aria-label="Fechar" onclick="closeAdminLogin()">✕</button>
+      <h3 id="adminTitle">Login de administrador</h3>
+      <p>Insira a senha para entrar como admin.</p>
+      <input id="adminPassword" type="password" placeholder="Senha de admin" style="width:100%;padding:8px;border-radius:8px;border:1px solid #d1d5db">
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+        <button class="btn btn-primary" onclick="tryAdminLogin()">Entrar</button>
+        <button class="btn btn-ghost" onclick="closeAdminLogin()">Cancelar</button>
+        <span style="margin-left:auto" class="small">Dica: mantenha sua senha segura.</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* CONFIG */
+const NUMBERS = Array.from({length:100}, (_,i) => (i===99? "00": String(i+1).padStart(2,"0")));
+const PRICE = 5;
+const PIX_KEY = "15544861900";
+const WHATSAPP_NUMBER = "5545999658547";
+const STORAGE_KEY = "rifa_sold_map_admin_v2";
+const ADMIN_PASSWORD = "kauan2025"; // senha conforme solicitado
+
+/* UI refs */
+const grid = document.getElementById("grid");
+const detailsBox = document.getElementById("detailsBox");
+const pendingArea = document.getElementById("pendingArea");
+const adminArea = document.getElementById("adminArea");
+const adminLogin = document.getElementById("adminLogin");
+const currentModeLabel = document.getElementById("currentModeLabel");
+
+let selected = [];
+let soldMap = {}; // { "01": { status: "pending"|"sold", name, contact, time } }
+let isAdmin = false;
+
+/* load storage */
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw) soldMap = JSON.parse(raw);
+} catch(e){ soldMap = {}; }
+
+/* render grid */
+function renderGrid(){
+  grid.innerHTML = "";
+  NUMBERS.forEach(num=>{
+    const div = document.createElement("div");
+    div.className = "num";
+    if(soldMap[num]) {
+      if(soldMap[num].status === "sold"){
+        div.classList.add("sold");
+        div.textContent = num + " - " + soldMap[num].name;
+        div.title = `Vendido para ${soldMap[num].name}`;
+      } else { // pending
+        div.classList.add("pending");
+        div.textContent = num + " - " + soldMap[num].name + (isAdmin ? " (pendente)" : " (pendente)");
+        div.title = `Pendente: ${soldMap[num].name}`;
+      }
+    } else {
+      div.textContent = num;
+      div.onclick = ()=> toggleSelect(num);
+    }
+    grid.appendChild(div);
+  });
+}
+
+/* selection logic */
+function toggleSelect(num){
+  if(soldMap[num]) return; // cannot select pending or sold
+  const idx = selected.indexOf(num);
+  if(idx>=0) selected.splice(idx,1); else selected.push(num);
+  updateUI();
+}
+function updateUI(){
+  Array.from(grid.children).forEach(div=>{
+    const n = div.textContent.split(" ")[0];
+    div.classList.remove("selected");
+    if(selected.includes(n)) div.classList.add("selected");
+  });
+}
+
+/* clear */
+function clearSelection(){ selected=[]; updateUI(); detailsBox.style.display='none' }
+
+/* show details */
+function showDetails(){
+  if(selected.length===0){ alert("Selecione pelo menos um número."); return; }
+  const total = selected.length * PRICE;
+  detailsBox.style.display = 'block';
+  detailsBox.innerHTML = `<p><strong>Números escolhidos:</strong> ${selected.join(", ")}</p>
+                           <p><strong>Total a pagar:</strong> R$${total.toFixed(2)}</p>`;
+}
+
+/* confirm purchase: create pending entries and open WhatsApp with message */
+function confirmPurchase(){
+  const name = document.getElementById("buyerName").value.trim();
+  const contact = document.getElementById("buyerContact").value.trim();
+  if(selected.length === 0){ alert("Selecione pelo menos um número antes de confirmar."); return; }
+  if(!name || !contact){ alert("Informe seu nome e contato antes de confirmar."); return; }
+
+  const total = (selected.length * PRICE).toFixed(2);
+  const time = new Date().toISOString();
+
+  // create pending entries (reserve)
+  selected.forEach(n => {
+    soldMap[n] = { status: "pending", name: name, contact: contact, total: total, time: time };
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(soldMap));
+  renderGrid();
+
+  // prepare whatsapp message
+  const numbersText = selected.join(", ");
+  const message = encodeURIComponent(`Olá, enviei o comprovante da Rifa FSY.%0A%0ANome: ${name}%0AContato: ${contact}%0ANúmeros: ${numbersText}%0ATotal: R$ ${total}%0A%0AEnvio o comprovante em anexo.`);
+  const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+
+  // open WhatsApp in new tab/window
+  window.open(wa, "_blank");
+
+  // clear selection but keep pending entries
+  selected = [];
+  updateUI();
+  detailsBox.style.display = 'none';
+
+  alert("Seus números foram reservados como pendentes. Envie o comprovante pelo WhatsApp. O organizador validará e marcará como vendido.");
+}
+
+/* admin login UI */
+function showAdminLogin(){ adminLogin.style.display = 'flex'; adminLogin.classList.remove('hidden'); document.getElementById('adminPassword').focus(); }
+function closeAdminLogin(){ adminLogin.style.display = 'none'; adminLogin.classList.add('hidden'); document.getElementById('adminPassword').value = ''; }
+
+function tryAdminLogin(){
+  const pw = document.getElementById('adminPassword').value;
+  if(pw === ADMIN_PASSWORD){
+    isAdmin = true;
+    adminArea.classList.remove('hidden');
+    currentModeLabel.textContent = 'Modo: Admin';
+    closeAdminLogin();
+    renderGrid();
+    alert('Você entrou como admin.');
+  } else {
+    alert('Senha incorreta.');
+  }
+}
+
+/* logout admin */
+function logoutAdmin(){
+  isAdmin = false;
+  adminArea.classList.add('hidden');
+  currentModeLabel.textContent = 'Modo: Comprador';
+  renderGrid();
+  alert('Você saiu do modo admin.');
+}
+
+/* organizer UI: show pending and allow approve/reject */
+function showPending(){
+  if(!isAdmin){ alert('Somente admin pode ver os pendentes. Clique em "Entrar como Admin".'); return; }
+  pendingArea.style.display = pendingArea.style.display === 'none' ? 'block' : 'none';
+  renderPending();
+}
+function renderPending(){
+  pendingArea.innerHTML = "";
+  const pendings = Object.entries(soldMap).filter(([,v])=> v.status === "pending");
+  if(pendings.length === 0){
+    pendingArea.innerHTML = "<div class='small'>Nenhum pedido pendente.</div>";
+    return;
+  }
+  pendings.forEach(([num, info]) => {
+    const div = document.createElement("div");
+    div.className = "pending-item";
+    div.innerHTML = `<div><strong>Número:</strong> ${num} — <strong>${info.name}</strong> — R$${info.total}</div>`;
+    const approveBtn = document.createElement("button");
+    approveBtn.className = "btn btn-primary";
+    approveBtn.style.marginRight = "8px";
+    approveBtn.textContent = "Aprovar (marcar como vendido)";
+    approveBtn.onclick = ()=> { approve(num); };
+    const rejectBtn = document.createElement("button");
+    rejectBtn.className = "btn btn-ghost";
+    rejectBtn.textContent = "Rejeitar (remover reserva)";
+    rejectBtn.onclick = ()=> { reject(num); };
+    div.appendChild(approveBtn);
+    div.appendChild(rejectBtn);
+    pendingArea.appendChild(div);
+  });
+}
+
+/* approve */
+function approve(num){
+  if(!isAdmin){ alert('Somente admin pode aprovar.'); return; }
+  if(!soldMap[num] || soldMap[num].status !== "pending") return;
+  soldMap[num].status = "sold";
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(soldMap));
+  renderGrid();
+  renderPending();
+  alert("Número marcado como vendido.");
+}
+
+/* reject (remove pending) */
+function reject(num){
+  if(!isAdmin){ alert('Somente admin pode rejeitar.'); return; }
+  if(!soldMap[num] || soldMap[num].status !== "pending") return;
+  delete soldMap[num];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(soldMap));
+  renderGrid();
+  renderPending();
+  alert("Reserva removida.");
+}
+
+/* export CSV */
+function exportSales(){
+  if(!isAdmin){ alert('Somente admin pode exportar vendas.'); return; }
+  const entries = Object.entries(soldMap).filter(([,v])=> v.status === "sold").map(([num,v])=> ({
+    number: num, name: v.name, contact: v.contact, total: v.total, time: v.time
+  }));
+  if(entries.length === 0){ alert("Nenhuma venda registrada."); return; }
+  const csvRows = [
+    ["number","name","contact","total","time"].join(",")
+  ].concat(entries.map(e => [e.number, `"${e.name.replace(/"/g,'""')}"`, `"${(e.contact||'').replace(/"/g,'""')}"`, e.total, e.time].join(",")));
+  const csv = csvRows.join("\n");
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "rifa_vendas.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* keyboard: esc fecha modal se aberto */
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ if(adminLogin && adminLogin.style.display !== 'none') closeAdminLogin(); } });
+
+/* init */
+renderGrid();
+</script>
+</body>
+</html>
